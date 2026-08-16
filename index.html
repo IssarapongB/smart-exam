@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบทดสอบ (Smart Version)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #27ae60;
+            --accent: #e67e22;
+            --bg: #f0f2f5;
+            --text: #333;
+            --card-bg: #fff;
+        }
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+        h1, h2 { text-align: center; color: var(--primary); margin-top: 0; }
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-family: 'Sarabun', sans-serif;
+            transition: 0.2s;
+            font-weight: 600;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--secondary); color: white; }
+        .btn-warning { background: var(--accent); color: white; }
+        .btn-outline { border: 2px solid var(--primary); background: transparent; color: var(--primary); }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        /* Menu Section */
+        #menu-section { display: block; text-align: center; }
+        .unit-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .unit-card {
+            border: 1px solid #eee;
+            padding: 20px;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .unit-card:hover { border-color: var(--secondary); transform: translateY(-3px); }
+        .unit-title { font-weight: bold; margin-bottom: 10px; color: var(--primary); }
+        .unit-actions { display: flex; gap: 5px; justify-content: center; margin-top: 10px; }
+        
+        /* Exam Section */
+        #exam-section { display: none; }
+        
+        /* กล่องสำหรับ Context (บทความ/รูปภาพ) ที่เพิ่มเข้ามาใหม่ */
+        .context-box {
+            background-color: #fff9e6; /* สีเหลืองอ่อนให้ดูเด่นชัด */
+            border-left: 5px solid var(--accent);
+            padding: 15px 20px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            font-size: 1.15rem;
+            color: #555;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            border-radius: 8px;
+            display: none; /* ซ่อนไว้เป็นค่าเริ่มต้น */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .question-box {
+            font-size: 1.3rem;
+            margin: 20px 0;
+            font-weight: 600;
+            line-height: 1.6;
+            color: var(--primary);
+            white-space: pre-wrap;
+        }
+        .options-list { list-style: none; padding: 0; }
+        .option-item {
+            background: #f8f9fa;
+            margin: 10px 0;
+            padding: 15px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 2px solid transparent;
+            font-size: 1.1rem;
+        }
+        .option-item:hover { background: #e2e6ea; }
+        .option-item.correct { background: #d4edda; border-color: var(--secondary); color: #155724; }
+        .option-item.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+        .feedback.show { display: block; }
+        
+        /* Score Section */
+        #score-section { display: none; text-align: center; padding: 40px 0; }
+        .score-big { font-size: 5rem; color: var(--secondary); font-weight: bold; margin: 20px 0; }
+        
+        /* File Input */
+        .file-upload { 
+            margin: 20px auto; 
+            padding: 30px; 
+            border: 2px dashed #cbd5e0; 
+            border-radius: 12px;
+            text-align: center; 
+            color: #666; 
+            background: #f8fafc;
+            max-width: 500px;
+        }
+        .file-upload:hover { border-color: var(--primary); background: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- หน้าเมนูหลัก -->
+    <div id="menu-section">
+        <h1>📊 ระบบทำแบบทดสอบ </h1>
+        <p>สำหรับฝึกหัด</p>
+        
+        <div class="file-upload">
+            <h3 style="margin-top:0;">📂 ขั้นตอนที่ 1: โหลดไฟล์ข้อสอบ</h3>
+            <p style="font-size:0.9rem;">เลือกไฟล์ <b>questions.json</b> ที่คุณบันทึกไว้</p>
+            <input type="file" id="fileInput" accept=".json">
+            <p id="file-status" style="font-weight:bold; margin-top: 15px; color: var(--secondary);"></p>
+        </div>
+
+        <div id="menu-content" style="display:none;">
+            <hr style="border:0; border-top:1px solid #eee; margin: 20px 0;">
+            <button class="btn btn-success" onclick="startAllExam()">📝 ทำข้อสอบทั้งหมดรวดเดียว (ทุกบท)</button>
+            <button class="btn btn-warning" onclick="startRandomExam()">🔀 สอบจำลอง (สุ่ม 60 ข้อจากทุกบท)</button>
+            
+            <div style="text-align: left; margin-top: 20px;">
+                <h3 style="color:var(--primary);">เลือกทำรายบท</h3>
+            </div>
+            <div class="unit-grid" id="unit-list"></div>
+        </div>
+    </div>
+
+    <!-- หน้าทำข้อสอบ -->
+    <div id="exam-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f0f0f0; padding-bottom: 15px;">
+            <button class="btn btn-outline" onclick="goHome()" style="padding: 5px 15px; font-size: 0.9rem;">🏠 ออก</button>
+            <div style="text-align:center;">
+                <div id="exam-title" style="font-weight: bold; font-size: 0.9rem; color:#888;">Unit Name</div>
+                <div style="font-size: 1.2rem; font-weight:bold;">ข้อที่ <span id="current-q-num">1</span> / <span id="total-q-num">20</span></div>
+            </div>
+            <div style="font-weight: bold; color: var(--secondary); font-size: 1.2rem;">คะแนน: <span id="current-score">0</span></div>
+        </div>
+        
+        <!-- กล่องบริบทสำหรับบทความ/รูปภาพ -->
+        <div id="context-box" class="context-box"></div>
+        
+        <!-- กล่องโจทย์ -->
+        <div class="question-box" id="question-text">Loading...</div>
+        
+        <ul class="options-list" id="options-container"></ul>
+
+        <div id="feedback-box" class="feedback"></div>
+
+        <div style="text-align: right; margin-top: 20px; height: 50px;">
+            <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" style="display: none;">ข้อถัดไป ➡</button>
+        </div>
+    </div>
+
+    <!-- หน้าแสดงคะแนน -->
+    <div id="score-section">
+        <h2>🎉 สรุปผลการทดสอบ</h2>
+        <p style="color:#666;">คุณทำคะแนนได้</p>
+        <div class="score-big" id="final-score">0</div>
+        <div id="score-percent" style="font-size: 1.5rem; font-weight:bold; color:var(--primary); margin-bottom:30px;"></div>
+        <button class="btn btn-outline" onclick="goHome()">🏠 กลับหน้าหลัก</button>
+        <button class="btn btn-primary" onclick="restartExam()">🔄 ทำใหม่อีกครั้ง</button>
+    </div>
+</div>
+
+<script>
+    // --- Data Variables ---
+    let examData = { units: [] }; 
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let isAnswered = false;
+
+    // --- Smart Parser Logic ---
+    function extractUnitsRecursively(data, collection) {
+        if (Array.isArray(data)) {
+            data.forEach(item => extractUnitsRecursively(item, collection));
+        } else if (typeof data === 'object' && data !== null) {
+            if (data.unit_id && (data.pre_test || data.post_test)) {
+                collection.push(data);
+            } 
+            else if (data.units) {
+                extractUnitsRecursively(data.units, collection);
+            }
+        }
+    }
+
+    // --- Init ---
+    window.onload = function() {
+        const fileInput = document.getElementById('fileInput');
+        
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const rawJson = JSON.parse(e.target.result);
+                    let cleanUnits = [];
+                    
+                    extractUnitsRecursively(rawJson, cleanUnits);
+                    cleanUnits.sort((a, b) => a.unit_id - b.unit_id);
+                    
+                    const uniqueUnits = [];
+                    const map = new Map();
+                    for (const item of cleanUnits) {
+                        if(!map.has(item.unit_id)){
+                            map.set(item.unit_id, true);
+                            uniqueUnits.push(item);
+                        }
+                    }
+
+                    if (uniqueUnits.length > 0) {
+                        examData.units = uniqueUnits;
+                        document.getElementById('file-status').innerText = `✅ พบข้อมูลทั้งหมด ${uniqueUnits.length} หมวดวิชา (โหลดสำเร็จ!)`;
+                        document.getElementById('file-status').style.color = 'green';
+                        document.getElementById('menu-content').style.display = 'block';
+                        renderMenu();
+                    } else {
+                        throw new Error("ไม่พบข้อมูลบทเรียนในไฟล์");
+                    }
+                } catch (err) {
+                    console.error(err);
+                    document.getElementById('file-status').innerText = "❌ เกิดข้อผิดพลาด: ไฟล์ไม่ถูกต้อง หรือโครงสร้างผิดพลาด";
+                    document.getElementById('file-status').style.color = 'red';
+                }
+            };
+            reader.readAsText(file);
+        });
+    };
+
+    // --- Functions ---
+    function renderMenu() {
+        const list = document.getElementById('unit-list');
+        list.innerHTML = '';
+        
+        examData.units.forEach(unit => {
+            const card = document.createElement('div');
+            card.className = 'unit-card';
+            const preCount = unit.pre_test ? unit.pre_test.length : 0;
+            const postCount = unit.post_test ? unit.post_test.length : 0;
+            
+            card.innerHTML = `
+                <div>
+                    <div style="font-size:0.8rem; color:#888; text-transform:uppercase;">หมวดที่ ${unit.unit_id}</div>
+                    <div class="unit-title">${unit.unit_title}</div>
+                </div>
+                <div class="unit-actions">
+                    ${preCount > 0 ? `<button class="btn btn-outline" style="font-size:0.8rem; flex:1;" onclick="startUnitExam(${unit.unit_id}, 'pre_test')">Pre-Test (${preCount})</button>` : ''}
+                    ${postCount > 0 ? `<button class="btn btn-primary" style="font-size:0.8rem; flex:1;" onclick="startUnitExam(${unit.unit_id}, 'post_test')">ทำข้อสอบ (${postCount})</button>` : ''}
+                </div>
+            `;
+            list.appendChild(card);
+        });
+    }
+
+    function startUnitExam(unitId, type) {
+        const unit = examData.units.find(u => u.unit_id === unitId);
+        if (!unit || !unit[type]) return;
+        
+        document.getElementById('exam-title').innerText = `หมวดที่ ${unit.unit_id} (${type === 'pre_test' ? 'ก่อนเรียน' : 'ทดสอบ'})`;
+        currentQuestions = [...unit[type]]; 
+        startExam();
+    }
+
+    function startAllExam() {
+        let allQ = [];
+        examData.units.forEach(u => {
+            if(u.pre_test) allQ.push(...u.pre_test);
+            if(u.post_test) allQ.push(...u.post_test);
+        });
+        
+        if(allQ.length === 0) { alert("ไม่มีข้อมูลข้อสอบ"); return; }
+        
+        currentQuestions = allQ; 
+        document.getElementById('exam-title').innerText = `ข้อสอบทั้งหมด (${currentQuestions.length} ข้อ)`;
+        startExam();
+    }
+
+    function startRandomExam() {
+        let allQ = [];
+        examData.units.forEach(u => {
+            if(u.post_test) allQ.push(...u.post_test);
+            if(u.pre_test) allQ.push(...u.pre_test);
+        });
+        
+        if(allQ.length === 0) { alert("ไม่มีข้อมูลข้อสอบ"); return; }
+        
+        shuffleArray(allQ);
+        const limit = allQ.length < 60 ? allQ.length : 60;
+        currentQuestions = allQ.slice(0, limit); 
+        document.getElementById('exam-title').innerText = `Simulation Exam (สุ่ม ${currentQuestions.length} ข้อ)`;
+        startExam();
+    }
+
+    function startExam() {
+        currentIndex = 0;
+        score = 0;
+        document.getElementById('menu-section').style.display = 'none';
+        document.getElementById('score-section').style.display = 'none';
+        document.getElementById('exam-section').style.display = 'block';
+        updateScoreDisplay();
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        isAnswered = false;
+        const q = currentQuestions[currentIndex];
+        
+        document.getElementById('current-q-num').innerText = currentIndex + 1;
+        document.getElementById('total-q-num').innerText = currentQuestions.length;
+        
+        // ----------------------------------------------------
+        // จัดการแสดงผลส่วน Context (บทความหรือรูปภาพ)
+        // ----------------------------------------------------
+        const contextBox = document.getElementById('context-box');
+        if (q.context && q.context.trim() !== "") {
+            contextBox.innerText = q.context;
+            contextBox.style.display = 'block';
+        } else {
+            contextBox.style.display = 'none';
+            contextBox.innerText = '';
+        }
+
+        // จัดการแสดงผลโจทย์
+        document.getElementById('question-text').innerText = `${currentIndex + 1}. ${q.question}`;
+        
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const feedback = document.getElementById('feedback-box');
+        feedback.className = 'feedback';
+        feedback.innerHTML = '';
+
+        const optsContainer = document.getElementById('options-container');
+        optsContainer.innerHTML = '';
+
+        const keys = Object.keys(q.options).sort();
+        
+        keys.forEach(key => {
+            const li = document.createElement('li');
+            li.className = 'option-item';
+            li.innerHTML = `<span style="font-weight:bold; color:var(--primary); margin-right:10px;">${key}.</span> ${q.options[key]}`;
+            li.onclick = () => checkAnswer(li, key, q.answer, q.options[q.answer]);
+            optsContainer.appendChild(li);
+        });
+    }
+
+    function checkAnswer(element, selectedKey, correctKey, correctText) {
+        if (isAnswered) return;
+        isAnswered = true;
+
+        const allOpts = document.querySelectorAll('.option-item');
+        
+        const cleanSelected = selectedKey.replace('.','').trim().toLowerCase();
+        const cleanCorrect = correctKey.replace('.','').trim().toLowerCase();
+
+        if (cleanSelected === cleanCorrect) {
+            element.classList.add('correct');
+            score++;
+        } else {
+            element.classList.add('wrong');
+            allOpts.forEach(opt => {
+                const optText = opt.innerText.replace('.','').trim().toLowerCase();
+                if(optText.startsWith(`${cleanCorrect}`) || optText.startsWith(`${cleanCorrect} `)) {
+                    opt.classList.add('correct');
+                }
+            });
+        }
+
+        updateScoreDisplay();
+        
+        const feedback = document.getElementById('feedback-box');
+        feedback.innerHTML = cleanSelected === cleanCorrect 
+            ? `✅ <b>ถูกต้อง!</b>` 
+            : `❌ <b>ผิด!</b> คำตอบที่ถูกคือ <b>ข้อ ${correctKey}</b>`;
+        feedback.className = `feedback show ${cleanSelected === cleanCorrect ? 'correct' : 'wrong'}`;
+        feedback.style.background = cleanSelected === cleanCorrect ? '#d4edda' : '#f8d7da';
+        feedback.style.color = cleanSelected === cleanCorrect ? '#155724' : '#721c24';
+        
+        const nextBtn = document.getElementById('next-btn');
+        if (currentIndex < currentQuestions.length - 1) {
+            nextBtn.innerText = "ข้อถัดไป ➡";
+            nextBtn.onclick = nextQuestion;
+        } else {
+            nextBtn.innerText = "ดูผลคะแนน 🏁";
+            nextBtn.onclick = showScore;
+        }
+        nextBtn.style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        renderQuestion();
+    }
+
+    function showScore() {
+        document.getElementById('exam-section').style.display = 'none';
+        document.getElementById('score-section').style.display = 'block';
+        
+        document.getElementById('final-score').innerText = `${score} / ${currentQuestions.length}`;
+        const percent = (score / currentQuestions.length) * 100;
+        const elem = document.getElementById('score-percent');
+        elem.innerText = `${percent.toFixed(0)}%`;
+        
+        if(percent >= 80) elem.style.color = "#27ae60";
+        else if(percent >= 50) elem.style.color = "#e67e22";
+        else elem.style.color = "#c0392b";
+    }
+
+    function goHome() {
+        document.getElementById('exam-section').style.display = 'none';
+        document.getElementById('score-section').style.display = 'none';
+        document.getElementById('menu-section').style.display = 'block';
+    }
+
+    function restartExam() {
+        startExam();
+    }
+
+    function updateScoreDisplay() {
+        document.getElementById('current-score').innerText = score;
+    }
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+</script>
+
+</body>
+</html>
